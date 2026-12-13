@@ -1,0 +1,55 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include "include/config.h"
+#include "include/connection_pool.h"
+#include "include/event_loop.h"
+#include "include/http_server.h"
+
+int main(int argc, char *argv[]) {
+	printf("Async-Epoll-Kqueue-Pool HTTP Server Starting...\n");
+
+	// Initialize configuration
+	Config *config = config_init();
+	if (!config) {
+		fprintf(stderr, "Failed to initialize configuration.\n");
+		return -1;
+	}
+
+	// Initialize connection pool
+	ConnectionPool *pool = connection_pool_init(config);
+	if (!pool) {
+		fprintf(stderr, "Failed to initialize connection pool.\n");
+		return -1;
+	}
+
+	// Initialize event loop
+	EventLoop *loop = event_loop_init(config);
+	if (!loop) {
+		fprintf(stderr, "Failed to initialize event loop.\n");
+		return -1;
+	}
+
+	// Initialize HTTP server
+	HttpServer *server = http_server_init(config, pool, loop);
+	if (!server) {
+		fprintf(stderr, "Failed to initialize HTTP server.\n");
+		return -1;
+	}
+
+	// Start serving requests
+	http_server_start(server);
+
+	// Keep the server running
+	while (1) {
+		sleep(1);
+	}
+
+	// Cleanup
+	config_free(config);
+	connection_pool_free(pool);
+	event_loop_free(loop);
+	http_server_free(server);
+
+	return 0;
+}
